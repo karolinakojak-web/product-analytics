@@ -454,6 +454,21 @@ VOLUME_EPISODE_GAP = 3         # alert days at most this far apart form one epis
 # were named hm-<cell>; they are kept under the explore's names (<cell>) since a cell
 # keeps its holidays. The Beekeeper verdict on the whole platform (25 May 2026, Whit
 # Monday and Memorial Day) has no unit any more and was dropped.
+#
+# To match an alert with a holiday, the main billing countries of each cell, by share of
+# Jobs Done (November 2026; organizations.cell x organizations.billing_country). A
+# billing country is the account's, not always its users': refresh every quarter.
+#   prod-go-cell-001  United States 69%, Japan 26%, Canada 4%
+#   prod-go-cell-002  United States 79%, Japan 17%
+#   prod-go-cell-003  France 88%
+#   prod-go-cell-005  France 34%, Germany 32%, Spain 16%, United Kingdom 9%
+#   prod-go-cell-600  France 100%
+#   prod-ms-cell-002  Japan 87%, France 10%, Singapore 3%
+#   prod-ms-data-001  Switzerland 50%, France 28%, Japan 8%
+#   production-ch     Switzerland 97%
+#   production-de     Germany 75%, Austria 17%
+#   production-eu     Switzerland 53%, United Kingdom 11%, Germany 11%
+#   production-us     United States 83%
 VOLUME_REVIEWS = {
     # public holidays
     ("prod-go-cell-003", "2026-04-06"): ("expected", "Easter Monday"),
@@ -471,6 +486,7 @@ VOLUME_REVIEWS = {
     ("prod-ms-cell-001", "2026-05-25"): ("expected", "Whit Monday in Europe, Memorial Day in the US"),
     ("prod-go-cell-003", "2026-07-14"): ("expected", "Bastille Day, French public holiday"),
     ("prod-go-cell-002", "2026-09-07"): ("expected", "Labor Day, US public holiday"),
+    ("prod-go-cell-002", "2026-11-26"): ("expected", "Thanksgiving, US public holiday"),
     # prod-ms-cell-002 follows the Japanese public holidays
     ("prod-ms-cell-002", "2026-04-29"): ("expected", "Showa Day, Japanese public holiday"),
     ("prod-ms-cell-002", "2026-05-03"): ("expected", "Golden Week, Japanese public holidays"),
@@ -478,6 +494,8 @@ VOLUME_REVIEWS = {
     ("prod-ms-cell-002", "2026-08-10"): ("expected", "Mountain Day, Japanese public holiday"),
     ("prod-ms-cell-002", "2026-09-20"): ("expected", "Silver Week, Japanese public holidays"),
     ("prod-ms-cell-002", "2026-10-11"): ("expected", "Sports Day weekend, Japanese public holiday"),
+    ("prod-ms-cell-002", "2026-11-03"): ("expected", "Culture Day, Japanese public holiday"),
+    ("prod-ms-cell-002", "2026-11-22"): ("expected", "Labor Thanksgiving Day weekend, Japanese public holiday"),
     # the cells of the consolidated explore not reviewed before (18 November 2026)
     ("prod-ms-data-001", "2026-04-06"): ("expected", "Easter Monday"),
     ("prod-ms-data-001", "2026-05-01"): ("expected", "Labour Day, 1 May"),
