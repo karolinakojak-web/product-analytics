@@ -198,6 +198,7 @@ cell, and 9 and 10 October 2026 in the LumApps go cells.
 | Check | What raises an alert |
 |---|---|
 | Daily volume | A day under half, or over twice, the median of the same weekday over the 4 weeks before. Read per cell (`organizations.cell`), since cells break separately; a cell that carries both platforms adds them up. Units under 50,000 Jobs Done a day are not checked. |
+| Daily volume per feature | A drop only: a feature of a cell (unit `<cell> / <feature>`) under half its weekday median, relative to how its whole cell did that day. A holiday lowers the whole cell and raises no feature alert; a tracking gap in one feature does. Features whose usual day (same-weekday median) is under 5,000 Jobs Done in a cell are not checked. |
 
 The days checked are the ones the article compares: the report month and the one
 before (monthly), the report quarter and the one before (quarterly). Jobs Done is the
@@ -214,8 +215,9 @@ incident upstream), then record the verdict in `VOLUME_REVIEWS` in
   `*Data warning: <what is affected, and that a corrected version will follow>.*`.
   The check fails without it.
 
-A verdict stays on record, keyed on the cell and the first day, so a holiday reviewed
-for one article is not asked again for the next one that covers it. The daily data is in
+A verdict stays on record, keyed on the unit (`<cell>` or `<cell> / <feature>`) and the
+first day, so a holiday reviewed for one article is not asked again for the next one that
+covers it. The daily data is in
 `data/daily_volume_YYYY-MM.csv` and `data/quarterly/daily_volume_YYYY-QN.csv`.
 
 ## Layout
@@ -240,7 +242,7 @@ jobs_done_post/
     ├── totals_YYYY-MM.csv         both platforms together, per month
     ├── features_YYYY-MM.csv       domain group x feature
     ├── agents_YYYY-MM.csv         Agents, per agent
-    ├── daily_volume_YYYY-MM.csv   daily Jobs Done per cell, for the volume checks
+    ├── daily_volume_YYYY-MM.csv   daily Jobs Done per cell and per feature, for the volume checks
     ├── quarterly/      {totals,features,companies,group_movers,daily_volume,...}_YYYY-QN.csv
     └── drafts/         article_YYYY-MM.md, quarterly_YYYY-QN.md: the checked Markdown drafts
 

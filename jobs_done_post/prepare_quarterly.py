@@ -21,7 +21,7 @@ Writes to data/quarterly/, one file per kind:
                                before, to catch steps and spikes
   anomaly_drivers_YYYY-QN.csv  the organizations behind each step or spike
   integrity_YYYY-QN.csv        checks on the company directory (see below)
-  daily_volume_YYYY-QN.csv     daily Jobs Done per cell, to catch broken data
+  daily_volume_YYYY-QN.csv     daily Jobs Done per cell and per feature, to catch broken data
 
 Usage:
     python3 prepare_quarterly.py                          last complete quarter
