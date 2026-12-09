@@ -247,10 +247,9 @@ say so when it explains a move. There is no YoY: the Overview tab shows none.
   explore, the first runs (18 November 2026) found days with almost no Jobs Done:
   12 September 2026 in every cell large enough to be checked (no daily row at all), and
   9 and 10 October 2026 in the LumApps go cells.
-  From 5 to 15 November 2026, Workflows, Shortcuts and Campaigns lost most of their
-  Jobs Done in production-us while the cell total stayed normal: the check also reads
-  each feature of each cell.
-  Both scripts check daily volume per cell and print *DATA VOLUME ALERTS*; the article
+  From 5 to 15 November 2026, Shortcuts and Campaigns lost most of their Jobs Done in
+  production-us for good while the cell total stayed normal. Both scripts check daily
+  volume per cell and per feature of each cell, and print *DATA VOLUME ALERTS*; the article
   checks fail until each has a verdict in `VOLUME_REVIEWS` (see *Data volume checks* in
   `README.md`). An `incident` verdict means the article opens on a
   `*Data warning: ...*` line.

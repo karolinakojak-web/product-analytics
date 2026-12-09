@@ -446,12 +446,8 @@ VOLUME_BASELINE_WEEKS = 4      # same weekday, the 4 weeks before
 VOLUME_LOW, VOLUME_HIGH = 0.5, 2.0
 VOLUME_MIN_BASELINE = 50_000   # Jobs Done a day; a smaller unit is noise
 VOLUME_EPISODE_GAP = 3         # alert days at most this far apart form one episode
-# Each feature of a cell is also checked, as the unit "<cell> / <feature>": from 5 to
-# 15 November 2026, Workflows, Shortcuts and Campaigns lost most of their Jobs Done in
-# production-us while Streams and Chats kept the cell total normal. A feature alerts
-# when it falls under VOLUME_LOW of its baseline relative to its cell, so a holiday,
-# which lowers the whole cell, does not alert twice. Drops only: a feature's peak is
-# often real (a campaign sent to everyone).
+# A feature is checked relative to its cell, so a holiday does not alert twice;
+# drops only, since a feature's peak is often real (a campaign sent to everyone).
 VOLUME_FEATURE_SEP = " / "
 VOLUME_FEATURE_MIN_BASELINE = 5_000
 
@@ -574,12 +570,11 @@ def volume_episodes(rows, period_start, period_end):
         alerts, day = [], period_start
         while day <= period_end:
             base, value = baseline(s, day), s.get(day, 0)
-            if base is None:
-                pass
-            elif cell is None:
-                if base >= VOLUME_MIN_BASELINE and not VOLUME_LOW <= value / base <= VOLUME_HIGH:
-                    alerts.append((day, value, base))
-            elif base >= VOLUME_FEATURE_MIN_BASELINE and value / base < VOLUME_LOW * cell_ratio(cell, day):
+            if base is not None and (
+                    (cell is None and base >= VOLUME_MIN_BASELINE
+                     and not VOLUME_LOW <= value / base <= VOLUME_HIGH)
+                    or (cell is not None and base >= VOLUME_FEATURE_MIN_BASELINE
+                        and value / base < VOLUME_LOW * cell_ratio(cell, day))):
                 alerts.append((day, value, base))
             day += dt.timedelta(days=1)
         for a in alerts:
