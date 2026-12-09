@@ -105,6 +105,7 @@ JD_CSS = """\
 .lwa .jd-scope strong{font-weight:700}
 /* the dashboard line, in plain text above the scope so it stands out */
 .lwa .jd-footer{margin:24px 0 0; padding:12px 16px; background:#F3F3F3; border-radius:10px; font-size:15px; font-weight:700; color:var(--ink)}
+.lwa .jd-footer + .lwa-callout{margin-top:14px}
 .lwa .jd-gloss{margin:0 0 20px; background:var(--white); border:1px solid var(--line); border-left:6px solid var(--yellow); border-radius:10px}
 .lwa .jd-gloss > summary{cursor:pointer; padding:12px 16px; list-style:none; display:flex; align-items:center; gap:12px; font-weight:700}
 .lwa .jd-gloss > summary > div{display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; row-gap:2px}
@@ -120,7 +121,7 @@ JD_CSS = """\
 .lwa .jd-gterms span{color:var(--ink-soft)}
 .lwa .jd-gfeatures{columns:2; column-gap:32px}
 .lwa .jd-gtribe{break-inside:avoid; margin:0 0 16px}
-.lwa .jd-gtribe > p{margin:0 0 4px; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft)}
+.lwa .jd-gtribe > p{display:inline-block; margin:0 0 6px; padding:3px 10px; border-radius:999px; background:var(--yellow); font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink)}
 .lwa .jd-gtribe > div{display:grid; grid-template-columns:150px 1fr; gap:12px; padding:7px 0; border-bottom:1px solid var(--line); font-size:14px; line-height:1.4}
 .lwa .jd-gtribe > div:last-child{border-bottom:0}
 .lwa .jd-gtribe span{color:var(--ink)}
