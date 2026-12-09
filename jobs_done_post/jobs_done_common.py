@@ -446,6 +446,14 @@ VOLUME_BASELINE_WEEKS = 4      # same weekday, the 4 weeks before
 VOLUME_LOW, VOLUME_HIGH = 0.5, 2.0
 VOLUME_MIN_BASELINE = 50_000   # Jobs Done a day; a smaller unit is noise
 VOLUME_EPISODE_GAP = 3         # alert days at most this far apart form one episode
+# Each feature of a cell is also checked, as the unit "<cell> / <feature>": from 5 to
+# 15 November 2026, Workflows, Shortcuts and Campaigns lost most of their Jobs Done in
+# production-us while Streams and Chats kept the cell total normal. A feature alerts
+# when it falls under VOLUME_LOW of its baseline relative to its cell, so a holiday,
+# which lowers the whole cell, does not alert twice. Drops only: a feature's peak is
+# often real (a campaign sent to everyone).
+VOLUME_FEATURE_SEP = " / "
+VOLUME_FEATURE_MIN_BASELINE = 5_000
 
 # Verdicts on volume alerts, keyed on (unit, first day of the episode):
 #   "expected"  a real dip or peak (a public holiday): nothing to do
@@ -487,6 +495,7 @@ VOLUME_REVIEWS = {
     ("prod-go-cell-003", "2026-07-14"): ("expected", "Bastille Day, French public holiday"),
     ("prod-go-cell-002", "2026-09-07"): ("expected", "Labor Day, US public holiday"),
     ("prod-go-cell-002", "2026-11-26"): ("expected", "Thanksgiving, US public holiday"),
+    ("prod-go-cell-001 / Search", "2026-11-26"): ("expected", "Thanksgiving, US public holiday"),
     # prod-ms-cell-002 follows the Japanese public holidays
     ("prod-ms-cell-002", "2026-04-29"): ("expected", "Showa Day, Japanese public holiday"),
     ("prod-ms-cell-002", "2026-05-03"): ("expected", "Golden Week, Japanese public holidays"),
@@ -508,18 +517,28 @@ VOLUME_REVIEWS = {
     ("production-de", "2026-05-01"): ("expected", "Labour Day, 1 May"),
     ("production-de", "2026-05-14"): ("expected", "Ascension Day"),
     ("production-de", "2026-05-25"): ("expected", "Whit Monday"),
+    # production-us data center downtime, 5-15 November 2026: DE backfilled most of it,
+    # but not the events behind these two features, so the gap stays for good
+    ("production-us / Shortcuts", "2026-11-05"): ("incident", "events lost in the production-us downtime, not recoverable"),
+    ("production-us / Campaigns", "2026-11-04"): ("incident", "events lost in the production-us downtime, not recoverable"),
 }
 
 
 def fetch_daily_volume(sdk, first, end, cfg=LOOKER):
-    """Daily Jobs Done per cell from `first` to `end` (dates, `end` excluded):
-    [{"Day", "Unit", "Jobs Done"}]."""
+    """Daily Jobs Done per cell, and per cell and feature, from `first` to `end`
+    (dates, `end` excluded): [{"Day", "Unit", "Jobs Done"}]."""
     p, jd = cfg["prefix"], cfg["daily_jd_field"]
-    rows = run_query(sdk, [f"{p}.calendar_date", VOLUME_UNIT_DIM], [jd], {
-        f"{p}.calendar_date": f"{first:%Y/%m/%d} to {end:%Y/%m/%d}",
-        f"{p}.day_selection": "any^_day"}, limit="50000", cfg=cfg)
-    return [{"Day": r[f"{p}.calendar_date"], "Unit": r.get(VOLUME_UNIT_DIM) or "none",
-             "Jobs Done": r[jd] or 0} for r in rows]
+    filters = {f"{p}.calendar_date": f"{first:%Y/%m/%d} to {end:%Y/%m/%d}",
+               f"{p}.day_selection": "any^_day"}
+    rows = run_query(sdk, [f"{p}.calendar_date", VOLUME_UNIT_DIM], [jd], filters,
+                     limit="50000", cfg=cfg)
+    out = [{"Day": r[f"{p}.calendar_date"], "Unit": r.get(VOLUME_UNIT_DIM) or "none",
+            "Jobs Done": r[jd] or 0} for r in rows]
+    for r in run_features(sdk, f"{p}.calendar_date", [jd], filters,
+                          extra_dims=(VOLUME_UNIT_DIM,), limit="200000", cfg=cfg):
+        unit = f"{r.get(VOLUME_UNIT_DIM) or 'none'}{VOLUME_FEATURE_SEP}{r[f'{p}.feature']}"
+        out.append({"Day": r[f"{p}.calendar_date"], "Unit": unit, "Jobs Done": r[jd] or 0})
+    return out
 
 
 def volume_episodes(rows, period_start, period_end):
@@ -528,7 +547,9 @@ def volume_episodes(rows, period_start, period_end):
     Each day is compared with the median of the same weekday over the
     VOLUME_BASELINE_WEEKS weeks before it. A day under VOLUME_LOW or over
     VOLUME_HIGH times that baseline is an alert; alert days of one unit close
-    together form an episode, reviewed once.
+    together form an episode, reviewed once. A "<cell> / <feature>" unit alerts on
+    drops only, measured against how its cell did that day (see
+    VOLUME_FEATURE_MIN_BASELINE).
     """
     import datetime as dt
     from statistics import median
@@ -536,16 +557,30 @@ def volume_episodes(rows, period_start, period_end):
     series = {}
     for r in rows:
         series.setdefault(r["Unit"], {})[dt.date.fromisoformat(r["Day"])] = num(r["Jobs Done"])
+
+    def baseline(s, day):
+        ref = [s[day - dt.timedelta(weeks=k)] for k in range(1, VOLUME_BASELINE_WEEKS + 1)
+               if day - dt.timedelta(weeks=k) in s]
+        return median(ref) if len(ref) >= VOLUME_BASELINE_WEEKS - 1 else None
+
+    def cell_ratio(cell, day):
+        base = baseline(series.get(cell, {}), day)
+        # Capped at 1: a peak of the cell must not make its features look low.
+        return min(series[cell].get(day, 0) / base, 1.0) if base else 1.0
+
     episodes = []
     for unit, s in sorted(series.items()):
+        cell = unit.split(VOLUME_FEATURE_SEP)[0] if VOLUME_FEATURE_SEP in unit else None
         alerts, day = [], period_start
         while day <= period_end:
-            ref = [s[day - dt.timedelta(weeks=k)] for k in range(1, VOLUME_BASELINE_WEEKS + 1)
-                   if day - dt.timedelta(weeks=k) in s]
-            if len(ref) >= VOLUME_BASELINE_WEEKS - 1:
-                base, value = median(ref), s.get(day, 0)
+            base, value = baseline(s, day), s.get(day, 0)
+            if base is None:
+                pass
+            elif cell is None:
                 if base >= VOLUME_MIN_BASELINE and not VOLUME_LOW <= value / base <= VOLUME_HIGH:
                     alerts.append((day, value, base))
+            elif base >= VOLUME_FEATURE_MIN_BASELINE and value / base < VOLUME_LOW * cell_ratio(cell, day):
+                alerts.append((day, value, base))
             day += dt.timedelta(days=1)
         for a in alerts:
             if episodes and episodes[-1]["unit"] == unit and (a[0] - episodes[-1]["last"]).days <= VOLUME_EPISODE_GAP:

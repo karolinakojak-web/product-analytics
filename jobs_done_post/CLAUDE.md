@@ -133,7 +133,7 @@ carry customer-level data and are regenerated on demand.
 | `totals_YYYY-MM.csv` | Both platforms, per month: Jobs Done, Users with a Job Done, MAU |
 | `features_YYYY-MM.csv` | Domain group × feature, per month, with the MAU of the organizations that have the feature (for its Reach) |
 | `agents_YYYY-MM.csv` | Agents per agent: Jobs Done, users, organizations. Agent names are free text set by customers |
-| `daily_volume_YYYY-MM.csv` | Daily Jobs Done per cell, for the volume checks |
+| `daily_volume_YYYY-MM.csv` | Daily Jobs Done per cell and per feature of each cell, for the volume checks |
 | `quarterly/*_YYYY-QN.csv` | The quarterly files, see the docstring of `prepare_quarterly.py` |
 
 **Scope** (November 2026): Communication & Collaboration, Work & Automation, AI &
@@ -247,6 +247,9 @@ say so when it explains a move. There is no YoY: the Overview tab shows none.
   explore, the first runs (18 November 2026) found days with almost no Jobs Done:
   12 September 2026 in every cell large enough to be checked (no daily row at all), and
   9 and 10 October 2026 in the LumApps go cells.
+  From 5 to 15 November 2026, Workflows, Shortcuts and Campaigns lost most of their
+  Jobs Done in production-us while the cell total stayed normal: the check also reads
+  each feature of each cell.
   Both scripts check daily volume per cell and print *DATA VOLUME ALERTS*; the article
   checks fail until each has a verdict in `VOLUME_REVIEWS` (see *Data volume checks* in
   `README.md`). An `incident` verdict means the article opens on a
